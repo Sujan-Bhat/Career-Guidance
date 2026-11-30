@@ -312,4 +312,58 @@ class RunCodeView(APIView):
             })
         except requests.RequestException:
             return Response({"detail": "Code execution service unavailable"}, status=502)
+class CourseRecommendView(APIView):
+    """Recommend playable YouTube courses by profession or student activity."""
 
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profession = (request.query_params.get("profession") or "").strip()
+
+        # 1. If no profession searched, infer from student's activity (top recommendation or programme)
+        if not profession:
+            from apps.recommendations.models import Recommendation
+            from apps.careers.models import CareerPathway
+
+            top_rec = Recommendation.objects(student=request.user.student_id).order_by("-created_at").first()
+            if top_rec:
+                pathway = CareerPathway.objects(external_id=top_rec.item_id).only("name").first()
+                profession = pathway.name if pathway else top_rec.item_id
+            else:
+                profession = request.user.programme or "Software Engineering"
+
+        youtube_courses = []
+        yt_key = os.getenv("YOUTUBE_API_KEY")
+        if yt_key:
+            try:
+                yt_url = os.getenv("YOUTUBE_SEARCH_URL", "https://www.googleapis.com/youtube/v3/search")
+                res = requests.get(
+                    yt_url,
+                    params={
+                        "part": "snippet",
+                        "q": f"{profession} full course tutorial",
+                        "type": "video",
+                        "videoEmbeddable": "true",
+                        "maxResults": 8,
+                        "key": yt_key,
+                    },
+                    timeout=10,
+                )
+                res.raise_for_status()
+                for item in res.json().get("items") or []:
+                    vid = (item.get("id") or {}).get("videoId")
+                    snip = item.get("snippet") or {}
+                    if vid:
+                        youtube_courses.append({
+                            "video_id": vid,
+                            "title": snip.get("title", ""),
+                            "channel": snip.get("channelTitle", ""),
+                            "thumbnail": (snip.get("thumbnails") or {}).get("medium", {}).get("url", ""),
+                        })
+            except requests.RequestException:
+                pass
+
+        return Response({
+            "profession": profession,
+            "youtube": youtube_courses,
+        })

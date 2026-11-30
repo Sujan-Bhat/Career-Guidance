@@ -202,3 +202,41 @@ class ResumeAnalysisView(APIView):
             target_companies=target_companies,
         )
         return Response(analysis)
+class ResumeMatchView(APIView):
+    """Suggest suited roles and companies directly from an uploaded PDF resume."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        import json
+        from pypdf import PdfReader
+        from careermind_llm.client import get_client
+
+        file_obj = request.FILES.get("resume")
+        if not file_obj:
+            return Response({"detail": "No resume PDF provided."}, status=400)
+
+        try:
+            reader = PdfReader(file_obj)
+            resume_text = "".join(page.extract_text() or "" for page in reader.pages)
+        except Exception:
+            return Response({"detail": "Could not read PDF file."}, status=400)
+
+        if len(resume_text.strip()) < 50:
+            return Response({"detail": "Resume PDF appears empty or unreadable."}, status=400)
+
+        prompt = (
+            "Analyze this resume and return ONLY valid JSON with these exact keys:\n"
+            '{"key_strengths": ["..."], '
+            '"best_roles": [{"role": "...", "match_percent": 85, "reason": "..."}], '
+            '"best_companies": [{"company": "...", "tier": "...", "reason": "..."}]}\n'
+            "Give 4-5 best_roles and 5-6 realistic best_companies suited to the candidate's current level and skills.\n\n"
+            f"Resume:\n{resume_text[:6000]}"
+        )
+
+        try:
+            raw = get_client().complete([{"role": "user", "content": prompt}], temperature=0.4, max_tokens=900)
+            data = json.loads(raw)
+            return Response(data)
+        except Exception:
+            return Response({"detail": "Failed to match roles and companies."}, status=502)
