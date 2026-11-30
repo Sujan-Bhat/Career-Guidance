@@ -10,4 +10,5 @@ urlpatterns = [
     path("problems", views.ProblemListView.as_view()),
     path("problems/<str:slug>", views.ProblemDetailView.as_view()),
     path("run-code", views.RunCodeView.as_view()),
+    path("recommend", views.CourseRecommendView.as_view()),
 ]

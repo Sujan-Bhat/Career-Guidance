@@ -166,6 +166,10 @@ export const endpoints = {
     detail: (slug: string) => api.get(`/api/v1/courses/problems/${slug}`),
      runCode: (language: string, code: string, stdin: string) =>
      api.post("/api/v1/courses/run-code", { language, code, stdin }),
+    recommendCourses: (profession?: string) =>
+      api.get("/api/v1/courses/recommend", {
+        params: profession ? { profession } : {},
+      }),
   },
 
 };
