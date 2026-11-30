@@ -130,3 +130,42 @@ class QuizGenerateView(APIView):
                 "difficulty": difficulty,
             }
         )
+
+class InterviewView(APIView):
+    """Company & role specific AI mock interviewer."""
+
+    def post(self, request):
+        # 1. Read the company name, role, and chat history from the request
+        company = str(request.data.get("company") or "").strip()
+        role = str(request.data.get("role") or "").strip()
+        messages = request.data.get("messages") or []
+        if not company or not role:
+            return Response({"detail": "company and role are required"}, status=400)
+
+        # 2. Check that the LLM API key is configured
+        error = _llm_error()
+        if error:
+            return Response({"detail": error}, status=503)
+
+        # 3. Build a dynamic interviewer prompt tailored to any company & role
+        system = (
+            f"You are a senior interviewer at {company} interviewing a candidate for the {role} role. "
+            "Adapt your questions to fit this exact role and company (coding, technical, problem-solving, "
+            "or domain-specific questions as appropriate). Ask one question at a time. "
+            "When the candidate replies or submits code, review it concisely, point out strengths, gaps, "
+            "or edge cases, and ask a relevant follow-up question. "
+            "Respond in plain conversational sentences only: do NOT use asterisks (*), hyphens (-), "
+            "bullet points, markdown formatting, or headings."
+        )
+
+        # 4. Prepend the system prompt and keep only the last 12 turns to stay within token limits
+        prompt_messages = [{"role": "system", "content": system}, *messages[-12:]]
+
+        from careermind_llm.client import get_client
+
+        # 5. Send the conversation to Gemini and return the interviewer's reply
+        try:
+            reply = get_client().complete(prompt_messages, temperature=0.6, max_tokens=700)
+        except Exception:
+            return Response({"detail": "LLM provider request failed"}, status=502)
+        return Response({"reply": reply})

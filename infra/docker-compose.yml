@@ -27,15 +27,18 @@ services:
       dockerfile: backend/Dockerfile
     # Dockerfile default is gunicorn + config.settings.prod; command/DEBUG
     # overrides here pin the stack to the audited prod configuration.
-    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120
+    command: sh -c "python manage.py shell -c 'from apps.courses.models import CodingProblem; from django.core.management import call_command; CodingProblem.objects.count() == 0 and call_command(\"sync_leetcode_problems\")' && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120"
     env_file: ../.env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.prod
       DEBUG: "False"
+      PISTON_URL: http://piston:2000
       MONGO_URI: mongodb://mongo:27017
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       REDIS_URL: redis://redis:6379/2
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
       FRONTEND_URL: http://localhost:3000
     volumes:
       - ../ml:/app/ml
@@ -85,10 +88,36 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+  
+  piston:
+    image: ghcr.io/engineer-man/piston
+    privileged: true
+    restart: unless-stopped
+    ports:
+      - "2000:2000"
+    volumes:
+      - piston_data:/piston/packages
+
+  piston-init:
+    image: curlimages/curl:latest
+    depends_on:
+      - piston
+    entrypoint: >
+      sh -c "sleep 3 &&
+      if curl -s http://piston:2000/api/v2/runtimes | grep -q python; then
+        echo 'Already installed';
+      else
+        curl -s -X POST http://piston:2000/api/v2/packages -H 'Content-Type: application/json' -d '{\"language\":\"python\",\"version\":\"3.10.0\"}' &&
+        curl -s -X POST http://piston:2000/api/v2/packages -H 'Content-Type: application/json' -d '{\"language\":\"java\",\"version\":\"15.0.2\"}' &&
+        curl -s -X POST http://piston:2000/api/v2/packages -H 'Content-Type: application/json' -d '{\"language\":\"gcc\",\"version\":\"10.2.0\"}';
+      fi"
+    restart: "no"
 
   frontend:
-    build: ../frontend
-    command: npm run dev
+    build:
+      context: ../frontend
+      target: dev
+    command: sh -c "npm run build && npm run start"
     environment:
       HOSTNAME: "0.0.0.0"
       NEXT_PUBLIC_API_URL: http://localhost:8000
@@ -103,3 +132,4 @@ services:
 
 volumes:
   mongo_data:
+  piston_data:
