@@ -11,7 +11,6 @@ type ProblemRow = {
   title: string;
   difficulty: "Easy" | "Medium" | "Hard";
   topic_tags: string[];
-  solved: boolean;
 };
 
 const DIFF_COLOR: Record<string, string> = {
@@ -79,7 +78,6 @@ export default function PracticePage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
                   <tr>
-                    <th className="py-3 pr-4">Status</th>
                     <th className="py-3 pr-4">Title</th>
                     <th className="py-3 pr-4">Difficulty</th>
                     <th className="py-3">Topics</th>
@@ -88,7 +86,6 @@ export default function PracticePage() {
                 <tbody className="divide-y divide-slate-800">
                   {problems.map((p) => (
                     <tr key={p.slug} className="hover:bg-slate-800/40">
-                      <td className="py-3 pr-4">{p.solved ? "✅" : "—"}</td>
                       <td className="py-3 pr-4 font-medium text-white">
                        <a href={`https://leetcode.com/problems/${p.slug}/`} target="_blank" rel="noopener noreferrer" className="hover:text-violet-400">
                        {p.question_id}. {p.title} ↗

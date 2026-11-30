@@ -139,6 +139,8 @@ export const endpoints = {
     chat: (message: string) => api.post("/api/v1/llm/chat", { message }),
     quizGenerate: (payload: { skill: string; difficulty: number; n_items: number }) =>
       api.post("/api/v1/llm/quiz/generate", payload),
+    interview: (company: string, role: string, messages: { role: string; content: string }[]) =>
+    api.post("/api/v1/llm/interview", { company, role, messages }),
   },
   roadmaps: {
     /** Generate (or regenerate) a roadmap for a career with Advanced Career Mind AI. */
@@ -162,5 +164,8 @@ export const endpoints = {
       api.get("/api/v1/courses/problems", { params }),
     /** Single coding problem details (lazy-loads description & starter code). */
     detail: (slug: string) => api.get(`/api/v1/courses/problems/${slug}`),
+     runCode: (language: string, code: string, stdin: string) =>
+     api.post("/api/v1/courses/run-code", { language, code, stdin }),
   },
+
 };

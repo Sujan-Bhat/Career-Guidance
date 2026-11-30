@@ -269,3 +269,47 @@ class ProblemDetailView(APIView):
             "starter_code": problem.starter_code,
             "example_testcases": problem.example_testcases,
         })
+LANG_MAP = {
+    "python": ("python", "3.10.0"),
+    "java": ("java", "15.0.2"),
+    "cpp": ("c++", "10.2.0"),
+}
+
+
+class RunCodeView(APIView):
+    """Execute Python, Java, or C++ code against test cases via Piston."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        lang = str(request.data.get("language") or "python").lower()
+        code = str(request.data.get("code") or "")
+        stdin = str(request.data.get("stdin") or "")
+        if lang not in LANG_MAP:
+            return Response({"detail": "Unsupported language"}, status=400)
+        if not code.strip():
+            return Response({"detail": "code is required"}, status=400)
+
+        piston_lang, version = LANG_MAP[lang]
+        piston_url = os.getenv("PISTON_URL", "http://piston:2000")
+        try:
+            res = requests.post(
+                f"{piston_url}/api/v2/execute",
+                json={
+                    "language": piston_lang,
+                    "version": version,
+                    "files": [{"content": code}],
+                    "stdin": stdin,
+                },
+                timeout=15,
+            )
+            res.raise_for_status()
+            run = res.json().get("run") or {}
+            return Response({
+                "stdout": run.get("stdout", ""),
+                "stderr": run.get("stderr", ""),
+                "code": run.get("code", 0),
+            })
+        except requests.RequestException:
+            return Response({"detail": "Code execution service unavailable"}, status=502)
+
