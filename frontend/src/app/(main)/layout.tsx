@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isLoggedIn } from "@/lib/api/client";
-import AppNav from "@/components/AppNav";
-
+import SubTabNav from "@/components/nav/SubTabNav";
+import BottomDock from "@/components/nav/BottomDock";
 /**
  * Main Layout with Strict Authentication Guard:
  * Prevents unauthenticated users from bypassing the login page by directly
@@ -45,12 +45,17 @@ export default function MainLayout({
     );
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-[#0B1020] text-slate-100 lg:flex-row">
-      <AppNav />
-      <main className="min-w-0 flex-1 bg-[#0B1020] p-4 sm:p-6 lg:p-8">
-        {children}
-      </main>
+      return (
+    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#0B1020] text-slate-100">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <SubTabNav />
+        <main className="min-w-0 flex-1 overflow-y-auto bg-[#0B1020]">
+          {children}
+        </main>
+      </div>
+
+      {/* Floating AI Assistant Button moved into BottomDock */}
+      <BottomDock />
     </div>
   );
 }
