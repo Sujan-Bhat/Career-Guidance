@@ -320,12 +320,18 @@ class CourseRecommendView(APIView):
     def get(self, request):
         profession = (request.query_params.get("profession") or "").strip()
 
-        # 1. If no profession searched, infer from student's activity (top recommendation or programme)
-        if not profession:
+        if profession:
+            watched = list(getattr(request.user, "watched_professions", None) or [])
+            if profession not in watched:
+                request.user.watched_professions = [*watched, profession][-10:]
+                request.user.save()
+        else:
             from apps.recommendations.models import Recommendation
             from apps.careers.models import CareerPathway
 
-            top_rec = Recommendation.objects(student=request.user.student_id).order_by("-created_at").first()
+            top_rec = Recommendation.objects(
+                student=request.user.student_id, decision__ne="rejected"
+            ).order_by("-created_at").first()
             if top_rec:
                 pathway = CareerPathway.objects(external_id=top_rec.item_id).only("name").first()
                 profession = pathway.name if pathway else top_rec.item_id

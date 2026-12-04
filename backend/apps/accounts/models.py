@@ -44,6 +44,8 @@ class StudentProfile(Document):
     final_results = fields.ListField(fields.DictField())  # OULAD module results
     leetcode_username = fields.StringField()
     leetcode_stats = fields.DictField()
+    recent_interviews = fields.ListField(fields.DictField())
+    watched_professions = fields.ListField(fields.StringField())
     meta = {"collection": "profiles", "allow_inheritance": False}
 
     @property
