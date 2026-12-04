@@ -75,11 +75,7 @@ class RecommendationListView(APIView):
 
     def get(self, request):
         agg, skills = _student_context(request.user)
-        db = connection.get_db("default")
-        student_items = list(
-            db.interactions.find({"student": request.user.student_id}, {"item_id": 1})
-        )
-        student_items = [row["item_id"] for row in student_items]
+        student_items = []  # Peer comparison (CF) disabled: personalize purely on this student's own data
 
         try:
             result = _get_cascade().recommend(agg, skills, student_items, top_k=10)
@@ -87,6 +83,36 @@ class RecommendationListView(APIView):
             return Response(
                 {"detail": "FM artifact missing — run `make train-fm` first"}, status=503
             )
+
+        # Personalize ranking with student's programme, interviews, courses & LeetCode topics
+        from apps.courses.models import CodeSubmission, CodingProblem
+
+        solved_slugs = list(
+            CodeSubmission.objects(student=request.user.student_id, passed=True).distinct("problem_slug")
+        )
+        lc_tags = set()
+        if solved_slugs:
+            for p in CodingProblem.objects(slug__in=solved_slugs[:50]).only("topic_tags"):
+                lc_tags.update(t.lower() for t in (p.topic_tags or []))
+
+        signals = " ".join([
+            request.user.programme or "",
+            *(getattr(request.user, "watched_professions", None) or []),
+            *(f"{i.get('role', '')} {i.get('company', '')}" for i in (getattr(request.user, "recent_interviews", None) or [])),
+            *lc_tags,
+        ]).lower()
+
+        for ranked in result["results"]:
+            words = [w for w in f"{ranked['name']} {ranked['category']}".lower().split() if len(w) > 2]
+            hits = sum(1 for w in words if w in signals)
+            if hits:
+                boost = round(min(0.25, hits * 0.05), 3)
+                ranked["stage3_fm_score"] = round(ranked["stage3_fm_score"] + boost, 4)
+                ranked["contributing_features"] = {
+                    **(ranked.get("contributing_features") or {}),
+                    "activity_boost": boost,
+                }
+        result["results"].sort(key=lambda r: r["stage3_fm_score"], reverse=True)
 
         payload = []
         for ranked in result["results"]:
@@ -210,6 +236,12 @@ class ExplainView(APIView):
             {"feature": feature, "value": value}
             for feature, value in (doc.contributing_features or {}).items()
         ]
+        if getattr(request.user, "recent_interviews", None):
+            contributing.append({"feature": "recent_interviews", "value": request.user.recent_interviews[-3:]})
+        if getattr(request.user, "watched_professions", None):
+            contributing.append({"feature": "watched_courses", "value": request.user.watched_professions[-3:]})
+        if getattr(request.user, "leetcode_stats", None):
+            contributing.append({"feature": "leetcode_solved", "value": request.user.leetcode_stats.get("total", 0)})
         try:
             explanation = generate_explanation(recommendation, contributing)
         except ValueError as exc:

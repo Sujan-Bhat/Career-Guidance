@@ -168,4 +168,11 @@ class InterviewView(APIView):
             reply = get_client().complete(prompt_messages, temperature=0.6, max_tokens=700)
         except Exception:
             return Response({"detail": "LLM provider request failed"}, status=502)
+
+        recent = list(getattr(request.user, "recent_interviews", None) or [])
+        entry = {"company": company, "role": role}
+        if not recent or recent[-1] != entry:
+            request.user.recent_interviews = [*recent, entry][-10:]
+            request.user.save()
+
         return Response({"reply": reply})
