@@ -201,6 +201,10 @@ class ResumeAnalysisView(APIView):
             specified_skills=specified_skills,
             target_companies=target_companies,
         )
+        matched = [s.get("name", "") for s in (analysis.get("skill_analysis") or {}).get("matched_skills") or []]
+        tokens = [w.strip(".,()[]:;") for w in resume_text.lower().split() if len(w) > 3]
+        request.user.resume_keywords = list(dict.fromkeys([*matched, *tokens[:40]]))[:50]
+        request.user.save()
         return Response(analysis)
 class ResumeMatchView(APIView):
     """Suggest suited roles and companies directly from an uploaded PDF resume."""
@@ -237,6 +241,11 @@ class ResumeMatchView(APIView):
         try:
             raw = get_client().complete([{"role": "user", "content": prompt}], temperature=0.4, max_tokens=900)
             data = json.loads(raw)
+            strengths = data.get("key_strengths") or []
+            roles = [r.get("role", "") for r in (data.get("best_roles") or [])]
+            tokens = [w.strip(".,()[]:;") for w in resume_text.lower().split() if len(w) > 3]
+            request.user.resume_keywords = list(dict.fromkeys([*strengths, *roles, *tokens[:40]]))[:50]
+            request.user.save()
             return Response(data)
         except Exception:
             return Response({"detail": "Failed to match roles and companies."}, status=502)

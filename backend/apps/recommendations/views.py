@@ -78,7 +78,7 @@ class RecommendationListView(APIView):
         student_items = []  # Peer comparison (CF) disabled: personalize purely on this student's own data
 
         try:
-            result = _get_cascade().recommend(agg, skills, student_items, top_k=10)
+            result = _get_cascade().recommend(agg, skills, student_items, top_k=50)
         except FileNotFoundError:
             return Response(
                 {"detail": "FM artifact missing — run `make train-fm` first"}, status=503
@@ -102,17 +102,24 @@ class RecommendationListView(APIView):
             *lc_tags,
         ]).lower()
 
+        resume_text = " ".join(getattr(request.user, "resume_keywords", None) or []).lower()
+
         for ranked in result["results"]:
             words = [w for w in f"{ranked['name']} {ranked['category']}".lower().split() if len(w) > 2]
-            hits = sum(1 for w in words if w in signals)
-            if hits:
-                boost = round(min(0.25, hits * 0.05), 3)
-                ranked["stage3_fm_score"] = round(ranked["stage3_fm_score"] + boost, 4)
+            resume_hits = sum(1 for w in words if w in resume_text)
+            act_hits = sum(1 for w in words if w in signals)
+            resume_boost = round(min(30.0, resume_hits * 10.0), 3)
+            act_boost = round(min(0.25, act_hits * 0.05), 3)
+            total_boost = round(resume_boost + act_boost, 3)
+            if total_boost:
+                ranked["stage3_fm_score"] = round(ranked["stage3_fm_score"] + total_boost, 4)
                 ranked["contributing_features"] = {
                     **(ranked.get("contributing_features") or {}),
-                    "activity_boost": boost,
+                    "resume_boost": resume_boost,
+                    "activity_boost": act_boost,
                 }
         result["results"].sort(key=lambda r: r["stage3_fm_score"], reverse=True)
+        result["results"] = result["results"][:10]
 
         payload = []
         for ranked in result["results"]:
@@ -236,12 +243,19 @@ class ExplainView(APIView):
             {"feature": feature, "value": value}
             for feature, value in (doc.contributing_features or {}).items()
         ]
+        agg, _ = _student_context(request.user)
+        contributing.append({"feature": "programme", "value": request.user.programme or "Unspecified"})
+        if agg.get("fes_current") is not None:
+            contributing.append({"feature": "productivity_fes_score", "value": agg["fes_current"]})
+            contributing.append({"feature": "productivity_fes_trend", "value": agg.get("fes_trend")})
+        if getattr(request.user, "resume_keywords", None):
+            contributing.append({"feature": "resume_keywords", "value": request.user.resume_keywords[:12]})
         if getattr(request.user, "recent_interviews", None):
-            contributing.append({"feature": "recent_interviews", "value": request.user.recent_interviews[-3:]})
+            contributing.append({"feature": "recent_interviews", "value": request.user.recent_interviews[-5:]})
         if getattr(request.user, "watched_professions", None):
-            contributing.append({"feature": "watched_courses", "value": request.user.watched_professions[-3:]})
+            contributing.append({"feature": "watched_courses", "value": request.user.watched_professions[-5:]})
         if getattr(request.user, "leetcode_stats", None):
-            contributing.append({"feature": "leetcode_solved", "value": request.user.leetcode_stats.get("total", 0)})
+            contributing.append({"feature": "leetcode_stats", "value": request.user.leetcode_stats})
         try:
             explanation = generate_explanation(recommendation, contributing)
         except ValueError as exc:

@@ -331,7 +331,7 @@ class CourseRecommendView(APIView):
 
             top_rec = Recommendation.objects(
                 student=request.user.student_id, decision__ne="rejected"
-            ).order_by("-created_at").first()
+            ).order_by("-stage3_fm_score").first()
             if top_rec:
                 pathway = CareerPathway.objects(external_id=top_rec.item_id).only("name").first()
                 profession = pathway.name if pathway else top_rec.item_id
