@@ -46,6 +46,7 @@ class StudentProfile(Document):
     leetcode_stats = fields.DictField()
     recent_interviews = fields.ListField(fields.DictField())
     watched_professions = fields.ListField(fields.StringField())
+    resume_keywords = fields.ListField(fields.StringField())
     meta = {"collection": "profiles", "allow_inheritance": False}
 
     @property

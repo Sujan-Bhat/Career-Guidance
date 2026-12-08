@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 1526 >> stream
+BT
+/F1 10 Tf
+50 760 Td
+14 TL
+(AARAV SHARMA - AI / MACHINE LEARNING ENGINEER) Tj T*
+(Email: aarav.sharma@example.com | GitHub: github.com/aarav-ml | LinkedIn: linkedin.com/in/aarav-ml) Tj T*
+() Tj T*
+(SUMMARY) Tj T*
+(AI/ML Engineer with hands-on experience in Machine Learning, Deep Learning, NLP, and MLOps.) Tj T*
+(Skilled in building end-to-end predictive models, LLM pipelines, and scalable Python backends.) Tj T*
+() Tj T*
+(TECHNICAL SKILLS) Tj T*
+(Languages: Python, SQL, C++) Tj T*
+(ML & AI: PyTorch, TensorFlow, Scikit-learn, XGBoost, LangChain, HuggingFace, Gemini API) Tj T*
+(Data & MLOps: Pandas, NumPy, Docker, FastAPI, Django, MongoDB, Redis, Airflow) Tj T*
+() Tj T*
+(EXPERIENCE & PROJECTS) Tj T*
+(1. Real-Time Fraud Detection System \\(Machine Learning\\)) Tj T*
+(- Trained an XGBoost + Random Forest ensemble achieving 0.94 ROC-AUC on 500k transactions.) Tj T*
+(- Deployed inference API using FastAPI, Docker, and Redis caching \\(<25ms latency\\).) Tj T*
+() Tj T*
+(2. RAG Document Assistant \\(NLP & Generative AI\\)) Tj T*
+(- Built a Retrieval-Augmented Generation pipeline using Python, LangChain, and vector embeddings.) Tj T*
+(- Reduced hallucination rate by 38% via semantic chunking and reranking.) Tj T*
+() Tj T*
+(3. Computer Vision Defect Classifier \\(Deep Learning\\)) Tj T*
+(- Fine-tuned ResNet-50 in PyTorch achieving 96.4% validation accuracy on manufacturing images.) Tj T*
+() Tj T*
+(EDUCATION) Tj T*
+(B.Tech in Computer Science \\(AI & Machine Learning Specialization\\) | CGPA: 8.9/10) Tj T*
+ET
+endstream
+endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001818 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1888
+%%EOF

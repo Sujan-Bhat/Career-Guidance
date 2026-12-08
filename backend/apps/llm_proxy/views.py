@@ -58,7 +58,17 @@ def _chat_context(profile) -> str:
         {"name": names.get(r.item_id, r.item_id), "decision": r.decision} for r in recent
     ]
 
-    return build_context(profile_dict, fes, recommendations)
+    base = build_context(profile_dict, fes, recommendations)
+    extras = []
+    if getattr(profile, "leetcode_stats", None):
+        extras.append(f"LeetCode: {profile.leetcode_stats}")
+    if getattr(profile, "recent_interviews", None):
+        extras.append(f"Recent Mock Interviews: {profile.recent_interviews[-5:]}")
+    if getattr(profile, "watched_professions", None):
+        extras.append(f"Watched Course Topics: {profile.watched_professions[-5:]}")
+    if getattr(profile, "resume_keywords", None):
+        extras.append(f"Resume Keywords: {profile.resume_keywords[:12]}")
+    return base + ("\n" + "\n".join(extras) if extras else "")
 
 
 class ChatView(APIView):
